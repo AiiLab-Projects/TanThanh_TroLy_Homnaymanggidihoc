@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hôm nay mang gì đi học? – Gỡ lỗi luật</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f4f7fb;color:#1d2b3a}
+header{background:#2f6fed;color:#fff;padding:16px 24px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.9}
+main{display:grid;grid-template-columns:1fr;gap:16px;padding:16px;max-width:720px;margin:auto}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+section{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #0001}section.wide{grid-column:1/-1}
+h2{margin:0 0 10px;font-size:17px}label{display:block;margin:8px 0 2px;font-weight:600;font-size:14px}
+select,textarea,button{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid #c5d0de}
+button{background:#2f6fed;color:#fff;border:0;cursor:pointer}button.alt{background:#e8eefb;color:#2f6fed}
+.rule{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;border:2px solid transparent;margin:4px 0;background:#f4f7fb;font-size:14px}
+.rule code{flex:1}.rule.fired{border-color:#2f6fed}.rule.sus{border-color:#e5484d;background:#fff0f0}
+.rule .tag{font-size:11px;background:#e5484d;color:#fff;border-radius:6px;padding:1px 6px}
+.rule.fixed .ver{color:#12a150}.ver{font-size:12px;font-weight:700;color:#e5484d;white-space:nowrap}
+.chips{margin:0}.chips span{display:inline-block;background:#e0f5e9;color:#0b6b36;border-radius:14px;padding:4px 10px;margin:3px;font-size:14px}
+.chips span.bad{background:#ffe3e3;color:#b3202a}.chips span.miss{background:#fff3cd;color:#8a6100}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #e3e9f2;padding:6px;text-align:left;vertical-align:top}
+.ok{color:#12a150;font-weight:700}.fail{color:#e5484d;font-weight:700}
+pre{background:#101828;color:#d7e3ff;padding:12px;border-radius:8px;white-space:pre-wrap;font-size:13px}
+textarea{width:100%;height:120px}.subs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.subs label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500;background:#f4f7fb;border:1px solid #dbe4f0;border-radius:8px;padding:8px;cursor:pointer}.subs label:has(input:checked){background:#e0ebff;border-color:#2f6fed}
+.grp{border:1px solid #e3e9f2;border-radius:10px;padding:8px 10px;margin:8px 0}.grp h3{margin:0 0 4px;font-size:14px;color:#2f6fed}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+</style></head><body>
+<header><h1>🎒 Hôm nay mang gì đi học?</h1><p>Chọn môn học, trợ lý sẽ nhắc đồ cần mang</p></header>
+<main>
+<section>
+  <h2>Chọn môn học hôm nay</h2>
+  <label>Thời tiết</label><select id="w"><option value="nang">☀️ Nắng</option><option value="mua">🌧️ Mưa</option><option value="lanh">🥶 Lạnh</option></select>
+  <label>Hôm nay học những môn nào? (tick để chọn)</label><div id="subs" class="subs"></div>
+  <div class="row" style="margin-top:12px"><button id="ask">Hỏi trợ lý</button></div>
+  <h2 style="margin-top:16px">Trợ lý trả lời: đồ cần mang theo từng môn</h2><div id="ans"></div>
+</section>
+</main>
+<script>
+const NAME={dep:"ô",aomua:"áo mưa",mu:"mũ",aokhoac:"áo khoác",dothethao:"đồ thể thao",nuoc:"chai nước",giay:"giày thể thao",dudphong:"quần áo dự phòng",sach:"sách vở + hộp bút",mau:"màu vẽ",giayve:"giấy vẽ",sgkToan:"sách + vở Toán",thuoc:"thước, ê-ke",sgkViet:"sách + vở Tiếng Việt",sgkAnh:"sách + vở Tiếng Anh",tudien:"từ điển nhỏ",sao:"sáo recorder",vonhac:"vở Âm nhạc",sgkKH:"sách + vở Khoa học",sgkTin:"vở Tin học"};
+const SUBJ={toan:"📐 Toán",viet:"📖 Tiếng Việt",anh:"🔤 Tiếng Anh",theduc:"⚽ Thể dục",mythuat:"🎨 Mỹ thuật",amnhac:"🎵 Âm nhạc",khoahoc:"🔬 Khoa học",tin:"💻 Tin học",chung:"🎒 Đồ chung"};
+// Mỗi luật có bản lỗi (bug) và bản đúng (fix)
+const RULES=[
+ {id:"R1",type:"Sai VÀ/HOẶC",
+  bug:"NẾU mưa HOẶC lạnh THÌ mang ô, áo mưa",fix:"NẾU mưa THÌ mang ô, áo mưa",
+  bugF:s=>s.w=="mua"||s.w=="lanh",fixF:s=>s.w=="mua",out:["dep","aomua"]},
+ {id:"R2",type:"",bug:"NẾU nắng THÌ mang mũ",fix:"NẾU nắng THÌ mang mũ",
+  bugF:s=>s.w=="nang",fixF:s=>s.w=="nang",out:["mu"]},
+ {id:"R3",type:"",bug:"NẾU lạnh THÌ mang áo khoác",fix:"NẾU lạnh THÌ mang áo khoác",
+  bugF:s=>s.w=="lanh",fixF:s=>s.w=="lanh",out:["aokhoac"]},
+ {id:"R4",type:"",bug:"NẾU có Thể dục THÌ mang đồ thể thao, chai nước",fix:"NẾU có Thể dục THÌ mang đồ thể thao, chai nước",
+  bugF:s=>s.has("theduc"),fixF:s=>s.has("theduc"),out:["dothethao","nuoc"],sub:"theduc"},
+ {id:"R5",type:"Thiếu KHÔNG",bug:"NẾU có Thể dục THÌ mang giày thể thao",fix:"NẾU có Thể dục VÀ KHÔNG mưa THÌ mang giày thể thao",
+  bugF:s=>s.has("theduc"),fixF:s=>s.has("theduc")&&s.w!="mua",out:["giay"],sub:"theduc"},
+ {id:"R6",type:"",bug:"NẾU có Thể dục VÀ mưa THÌ mang quần áo dự phòng",fix:"NẾU có Thể dục VÀ mưa THÌ mang quần áo dự phòng",
+  bugF:s=>s.has("theduc")&&s.w=="mua",fixF:s=>s.has("theduc")&&s.w=="mua",out:["dudphong"],sub:"theduc"},
+ {id:"R7",type:"",bug:"NẾU có Mỹ thuật THÌ mang màu vẽ, giấy vẽ",fix:"NẾU có Mỹ thuật THÌ mang màu vẽ, giấy vẽ",
+  bugF:s=>s.has("mythuat"),fixF:s=>s.has("mythuat"),out:["mau","giayve"],sub:"mythuat"},
+ {id:"R8",type:"Thiếu luật “còn lại”",bug:"(chưa có luật này)",fix:"LUÔN LUÔN mang sách vở + hộp bút",
+  bugF:s=>false,fixF:s=>true,out:["sach"]},
+ ...[["R9","toan","Toán",["sgkToan","thuoc"]],["R10","viet","Tiếng Việt",["sgkViet"]],["R11","anh","Tiếng Anh",["sgkAnh","tudien"]],["R12","amnhac","Âm nhạc",["sao","vonhac"]],["R13","khoahoc","Khoa học",["sgkKH"]],["R14","tin","Tin học",["sgkTin"]]]
+ .map(([id,k,t,o])=>({id,type:"",bug:`NẾU có ${t} THÌ mang ${o.map(x=>NAME[x]).join(", ")}`,fix:`NẾU có ${t} THÌ mang ${o.map(x=>NAME[x]).join(", ")}`,bugF:s=>s.has(k),fixF:s=>s.has(k),out:o,sub:k})),
+];
+const fixed={};RULES.forEach(r=>fixed[r.id]=true);
+const run=(s,ver)=>{const fired=[],items=new Set();
+ RULES.forEach(r=>{if((fixed[r.id]?r.fixF:r.bugF)(s)){fired.push(r.id);r.out.forEach(o=>items.add(o))}});return{fired,items}};
+const expected=s=>{const items=new Set();RULES.forEach(r=>{if(r.fixF(s))r.out.forEach(o=>items.add(o))});return items};
+const S=(w,subs)=>({w,has:k=>subs.includes(k),subs});
+const TESTS=[
+ {n:"Nắng, Toán + Tiếng Việt",s:S("nang",["toan","viet"])},
+ {n:"Mưa, Toán + Tiếng Anh",s:S("mua",["toan","anh"])},
+ {n:"Lạnh, Khoa học + Tin học",s:S("lanh",["khoahoc","tin"])},
+ {n:"Nắng + Thể dục",s:S("nang",["theduc","toan"])},
+ {n:"Mưa + Thể dục",s:S("mua",["theduc","viet"])},
+ {n:"Lạnh + Mỹ thuật + Âm nhạc",s:S("lanh",["mythuat","amnhac"])},
+];
+const $=id=>document.getElementById(id),L=a=>[...a].map(x=>NAME[x]).join(", ")||"(trống)";
+let suspects=new Set(),firedNow=[];
+function drawRules(){}
+function ask(s){const r=run(s),e=expected(s);firedNow=r.fired;
+ const g={};RULES.forEach(x=>{if(r.fired.includes(x.id)){const k=x.sub||"chung";(g[k]=g[k]||[]).push(...x.out.map(o=>[o,e.has(o)]))}});
+ const order=[...s.subs.filter(k=>g[k]),"chung",...Object.keys(g).filter(k=>k!="chung"&&!s.subs.includes(k))];
+ let html=[...new Set(order)].filter(k=>g[k]).map(k=>`<div class="grp"><h3>${SUBJ[k]}</h3><div class="chips">${g[k].map(([o,ok])=>`<span class="${ok?"":"bad"}">${NAME[o]}</span>`).join("")}</div></div>`).join("");
+ const miss=[...e].filter(i=>!r.items.has(i));
+ if(miss.length)html+=`<div class="grp"><h3>⚠️ Thiếu (luật bị lỗi)</h3><div class="chips">${miss.map(i=>`<span class="miss">${NAME[i]}</span>`).join("")}</div></div>`;
+ $("ans").innerHTML=html||"Hãy chọn ít nhất một môn học.";
+ drawRules()}
+function cur(){return S($("w").value,[...document.querySelectorAll("#subs input:checked")].map(i=>i.value))}
+function update(){ask(cur())}
+$("subs").innerHTML=Object.keys(SUBJ).filter(k=>k!="chung").map(k=>`<label><input type="checkbox" value="${k}" ${["toan","viet"].includes(k)?"checked":""}> ${SUBJ[k]}</label>`).join("");
+$("subs").onchange=()=>ask(cur());$("w").onchange=()=>ask(cur());
+$("ask").onclick=()=>ask(cur());
+update();
+</script></body></html>
